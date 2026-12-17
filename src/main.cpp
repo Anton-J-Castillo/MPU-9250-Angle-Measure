@@ -9,6 +9,10 @@ const byte SCREEN_WIDTH = 128;
 const byte SCREEN_HEIGHT = 64;
 const byte OLED_RESET = -1;
 
+unsigned long previousMillis;
+const unsigned long interval = 2000;
+byte screen = 0;
+
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 MPU6500_WE mpu = MPU6500_WE(MPU_ADDRESS);
 
@@ -54,5 +58,53 @@ void setup() {
 }
 
 void loop() {
+  xyzFloat gValue = mpu.getGValues();
+  xyzFloat gyr = mpu.getGyrValues();
+  float temp = mpu.getTemperature();
 
+  unsigned long currentMillis = millis();
+  if(currentMillis - previousMillis >= interval) {
+    previousMillis = currentMillis;
+    screen = !screen;
+  }
+
+    display.clearDisplay();
+    display.setCursor(0, 0);
+
+    if (screen == 0) {
+        display.println(F("ACCELEROMETER"));
+        display.println(F("----------------"));
+
+        // Multiply by 9.80665 to convert g's to m/s^2
+        display.print(F("X: "));
+        display.println(gValue.x * 9.80665, 2);
+
+        display.print(F("Y: "));
+        display.println(gValue.y * 9.80665, 2);
+
+        display.print(F("Z: "));
+        display.println(gValue.z * 9.80665, 2);
+
+        display.println(F("Units: m/s^2"));
+    }
+    else {
+        display.println(F("GYROSCOPE"));
+        display.println(F("----------------"));
+
+        // Multiply by 0.0174533 to convert deg/s to rad/s (or remove for deg/s)
+        display.print(F("X: "));
+        display.println(gyr.x * 0.0174533, 2);
+
+        display.print(F("Y: "));
+        display.println(gyr.y * 0.0174533, 2);
+
+        display.print(F("Z: "));
+        display.println(gyr.z * 0.0174533, 2);
+
+        display.print(F("Temp: "));
+        display.print(temp, 1);
+        display.println(F(" C"));
+    }
+
+    display.display();
 }
